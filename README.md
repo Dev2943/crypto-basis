@@ -92,3 +92,7 @@ Note: exchange APIs are geo-restricted in some regions; OKX is used because it i
 ## Tech
 
 Python · NumPy · pandas · requests (OKX v5 public API) · matplotlib. Event-driven backtest, no-lookahead signal construction, four-leg transaction-cost model, regime scenario analysis.
+
+## Interactive explainer
+
+`site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
