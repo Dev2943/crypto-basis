@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Funding-Rate Basis Research · Dev Golakiya</title>
+<meta name="description" content="Is crypto's 'delta-neutral yield' real? A cost-honest test of the funding-rate basis trade: interactive calculators, the break-even cost frontier and the project's backtest engine running in your browser.">
+<meta name="author" content="Dev Golakiya">
+<meta name="theme-color" content="#09090B">
+<meta property="og:title" content="Crypto Funding-Rate Basis: Does the Carry Survive Real Costs?">
+<meta property="og:description" content="Long spot, short perpetual, collect funding. On real 2026 data it doesn't survive taker fees. See exactly why, interactively.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309090B'/%3E%3Cpath d='M12 44 L26 30 L36 38 L52 18' stroke='%2358D68D' stroke-width='4' fill='none'/%3E%3Cpath d='M12 20 L26 34 L36 26 L52 46' stroke='%23FF6B6B' stroke-width='4' fill='none' opacity='.7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .legs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin: 6px 0 4px; }
+  .leg { padding: 14px; border-radius: 14px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+  .leg b { display: block; font-weight: 500; font-size: 1rem; }
+  .leg span { font-size: .8rem; color: var(--ink-3); }
+  .leg.long b { color: var(--up); } .leg.short b { color: var(--dn); }
+  .legs .mid { text-align: center; font-size: .8rem; color: var(--ink-2); }
+  .legs .mid em { display: block; font-style: normal; font-size: 1.4rem; color: var(--amber); }
+  @media (max-width: 560px) { .legs { grid-template-columns: 1fr; } }
+  .waterfall { display: grid; gap: 8px; margin-top: 12px; }
+  .waterfall div { display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center; font-size: .86rem; color: var(--ink-2); }
+  .waterfall i { display: block; height: 14px; border-radius: 3px; min-width: 2px; }
+  .waterfall span:last-child { font-family: var(--mono); text-align: right; color: var(--ink); }
+  @media (max-width: 560px) { .waterfall div { grid-template-columns: 110px 1fr 76px; } }
+  .grid-heat { width: 100%; border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; font-size: .78rem; }
+  .grid-heat th { font-weight: 400; color: var(--ink-3); padding: 4px; white-space: nowrap; }
+  .grid-heat td { text-align: center; padding: 8px 4px; border-radius: 6px; font-family: var(--mono); color: var(--ink); }
+  .grid-heat td.now { box-shadow: inset 0 0 0 2px var(--amber); }
+  .grid-heat th.rowh { text-align: right; }
+</style>
+</head>
+<body>
+<a class="skip" href="#trade">Skip to the trade</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="https://github.com/Dev2943" target="_blank" rel="noopener noreferrer"><span class="dot" aria-hidden="true"></span>Dev Golakiya</a>
+    <nav aria-label="Sections">
+      <a href="#trade">The trade</a>
+      <a href="#race">Funding vs costs</a>
+      <a href="#engine">Backtest engine</a>
+      <a href="#real">Real-data result</a>
+    </nav>
+    <a class="pill" href="https://github.com/Dev2943/crypto-basis" target="_blank" rel="noopener noreferrer">Code ↗</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="eyebrow">Python · pandas · Backtesting · Transaction costs</p>
+    <h1>Crypto Funding-Rate Basis Research</h1>
+    <p class="lede">Crypto's most-pitched "market-neutral yield": <strong>buy the coin, short the same amount of its perpetual future, and collect the funding payment</strong> that leveraged buyers pay every 8 hours. Price moves cancel out, so it sounds like free carry. This project tests it on real exchange data with every fee and slippage cost charged. <strong>The answer is no</strong>, unless you trade almost for free, and the page below shows exactly why.</p>
+    <div class="status" id="status" role="status">Loading…</div>
+    <dl class="stats">
+      <div><dt>real funding, 2026</dt><dd>0.3–4.4%</dd><span>a year, gross, across 5 majors</span></div>
+      <div><dt>break-even cost</dt><dd>~0.05%</dd><span>per round trip, all four legs</span></div>
+      <div><dt>typical taker cost</dt><dd>0.2–0.4%</dd><span>signal never fires here</span></div>
+      <div><dt>funding needed at taker cost</dt><dd>~60%</dd><span>a year: 2021-style mania</span></div>
+    </dl>
+  </section>
+
+  <section class="block" id="trade">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>How the trade works, and what it costs</h2>
+        <p>A perpetual future has no expiry, so exchanges keep its price near the coin's price with a <strong>funding rate</strong>: when traders are over-leveraged long (the usual state), longs pay shorts every 8 hours. The basis trade sits on the receiving side. But getting in and out takes <strong>four trades</strong>, each paying a fee and some slippage.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="slider"><div class="lab"><span>Funding rate (annualised)</span><output for="apr"></output></div><input type="range" id="apr" min="0" max="80" step="0.5" value="4"></div>
+          <div class="slider"><div class="lab"><span>Days held</span><output for="days"></output></div><input type="range" id="days" min="1" max="60" step="1" value="10"></div>
+          <div class="seg" id="tier"><button type="button" data-v="taker" aria-pressed="true">Taker</button><button type="button" data-v="maker" aria-pressed="false">Maker</button><button type="button" data-v="hft" aria-pressed="false">Near-zero</button></div>
+          <p class="note" id="tier-note"></p>
+        </div>
+        <div class="card">
+          <div class="legs">
+            <div class="leg long"><b>Long spot</b><span>buy $10,000 of the coin</span></div>
+            <div class="mid"><em>⇄</em>funding every 8h<br>longs → shorts</div>
+            <div class="leg short"><b>Short perpetual</b><span>sell $10,000 of the perp</span></div>
+          </div>
+          <div class="waterfall" id="wf"></div>
+          <div class="callout mt" id="wf-note"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="race">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>A race between funding and execution cost</h2>
+        <p>Each cell runs the project's backtest engine (signal, four-leg costs, funding charged with its true sign) on a 90-day synthetic funding path at that level, and shows the net annualised return. Green survives costs; red doesn't. <strong>The real 2026 market sits in the top rows.</strong></p>
+      </div>
+      <div class="card">
+        <h3>Net annualised return, by funding level and round-trip cost <span class="tag-sim">synthetic paths</span></h3>
+        <div class="tbl-wrap"><table class="grid-heat" id="heat"></table></div>
+        <p class="note">Columns are the all-in round-trip cost (4 × (fee + slippage)). Outlined cells: the project's three cost tiers. A blank cell means the signal never fired: the expected carry never cleared the cost hurdle, so the engine correctly stayed out.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="engine">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Watch the engine trade</h2>
+        <p>The signal only enters when recent funding is high <strong>and</strong> positive at least 70% of the time, enough to plausibly beat costs over about 15 intervals; it never uses future data (a position decided at time t earns the funding at t+1). Pick a funding regime and a cost tier.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="chips" id="regimes">
+            <button type="button" data-r="3,0.008" aria-pressed="false">Low (like 2026)</button>
+            <button type="button" data-r="12,0.010" aria-pressed="false">Moderate</button>
+            <button type="button" data-r="25,0.012" aria-pressed="false">Elevated</button>
+            <button type="button" data-r="60,0.015" aria-pressed="true">Bull (2021-like)</button>
+            <button type="button" data-r="120,0.020" aria-pressed="false">Euphoric</button>
+          </div>
+          <div class="seg" id="tier2"><button type="button" data-v="taker" aria-pressed="true">Taker</button><button type="button" data-v="maker" aria-pressed="false">Maker</button><button type="button" data-v="hft" aria-pressed="false">Near-zero</button></div>
+          <button class="ghost" type="button" id="reroll">New random path</button>
+          <dl class="kpis" id="eng-kpis"></dl>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h3>Funding each 8 hours <span class="tag-sim">synthetic</span><span class="muted">shaded = holding the trade</span></h3>
+            <div class="chart" id="fund-chart"></div>
+          </div>
+          <div class="card">
+            <h3>Cumulative P&amp;L per $1 of notional</h3>
+            <div class="chart" id="pnl-chart"></div>
+            <div id="pnl-legend"></div>
+          </div>
+        </div>
+      </div>
+      <div class="callout mt">At <b>Elevated</b> funding with taker costs, the signal flips in and out often enough that four-leg costs eat the carry, sometimes doing worse than lower funding. The project found this flaw in its own design; the fix is <b>hysteresis</b> (a higher bar to enter than to stay in).</div>
+    </div>
+  </section>
+
+  <section class="block" id="real">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>On real data: the edge is an execution-cost edge</h2>
+        <p>Real funding and prices from OKX's public API for BTC, ETH, SOL, DOGE and XRP. Basis and funding move together as the mechanism predicts, but in the 2026 regime funding is thin: <strong>0.3–4.4% a year gross</strong>, not the 15–30% of crypto lore. Net of costs it is negative at taker fees, and only clears below about <strong>0.05% round trip</strong>, which is market-maker or low-latency territory.</p>
+      </div>
+      <div class="grid3">
+        <div class="card"><h3>Break-even frontier <span class="tag-real">real data</span></h3><figure class="fig"><img src="img/fig1_frontier.png" alt="Share of time the signal is active against round-trip cost: zero at taker costs, active only below about 0.05%" loading="lazy" width="1331" height="806"></figure></div>
+        <div class="card"><h3>Gross vs net, three cost tiers <span class="tag-real">real data</span></h3><figure class="fig"><img src="img/fig3_grossnet.png" alt="Gross funding carry versus net return at taker, maker and near-zero costs" loading="lazy" width="1331" height="805"></figure></div>
+        <div class="card"><h3>Regime dependence <span class="tag-sim">synthetic, labelled</span></h3><figure class="fig"><img src="img/fig2_regimes.png" alt="Net return by synthetic funding regime at taker costs: profitable only at very high funding" loading="lazy" width="1406" height="804"></figure></div>
+      </div>
+      <div class="grid2 mt">
+        <div class="card">
+          <h3>Kept honest on purpose</h3>
+          <ul class="dots">
+            <li><b>Real and synthetic never mix.</b> OKX serves only about 95 days of history, all low-funding, so bull-market behaviour is tested on clearly labelled synthetic paths in a separate file.</li>
+            <li><b>No look-ahead.</b> Positions decided on data through t earn funding at t+1, enforced by an explicit shift.</li>
+            <li><b>Every cost, every leg, every time</b>, and funding applied with its sign, including the intervals it went negative.</li>
+            <li><b>Short-window Sharpe ratios are noisy</b> and flattered by a market-neutral strategy's low volatility; they shouldn't be annualised literally.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>The conclusion</h3>
+          <p>The basis trade is real but <strong>regime-dependent</strong>. In a normal funding regime it only pays whoever executes cheapest, which makes it a low-latency game, not passive yield. The popular framing as accessible "delta-neutral yield" is, at realistic costs, wrong.</p>
+          <p class="note">This page's engine is a port of <code>make_signal</code>, <code>backtest_asset</code> and <code>metrics</code> from <code>backtest.py</code>; on the project's 15 synthetic scenarios it matches the Python net return, gross carry and Sharpe to within 1e-13. The real OKX history isn't bundled with the page, so real results are shown as the project's charts.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Built by <a href="https://github.com/Dev2943" target="_blank" rel="noopener noreferrer">Dev Golakiya</a>. Calculations run in your browser; nothing is sent anywhere.</span>
+  <a href="https://github.com/Dev2943/crypto-basis" target="_blank" rel="noopener noreferrer">github.com/Dev2943/crypto-basis ↗</a>
+</footer>
+<noscript><p class="wrap">This page runs its backtests in your browser and needs JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
