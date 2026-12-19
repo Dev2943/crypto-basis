@@ -1,5 +1,7 @@
 # Crypto Funding-Rate Basis — A Cost-Honest Research Pipeline
 
+**Live demo: [crypto-basis.vercel.app](https://crypto-basis.vercel.app/)**: a carry-vs-cost calculator, the funding-vs-cost frontier, and the backtest engine trading on labelled synthetic paths.
+
 A research pipeline that asks a specific question about one of crypto's most-cited "market-neutral yield" strategies — the funding-rate basis trade — and answers it honestly: **does the carry survive real transaction costs?**
 
 The short answer, on real data from the current regime: **no.** The longer answer is more interesting, and it's the point of the project.
@@ -95,4 +97,4 @@ Python · NumPy · pandas · requests (OKX v5 public API) · matplotlib. Event-d
 
 ## Interactive explainer
 
-`site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
+Live at **[crypto-basis.vercel.app](https://crypto-basis.vercel.app/)**. `site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
